@@ -104,4 +104,45 @@ theorem size_eq_bits_len (n : ℕ) : n.bits.length = n.size := by
     · simp [ih]
     · simpa [bit_eq_zero_iff]
 
+/-! ### `size` and `testBit` -/
+
+theorem lt_size_of_testBit {n i : ℕ} (h : n.testBit i = true) : i < n.size :=
+  lt_size.2 (ge_two_pow_of_testBit h)
+
+theorem testBit_eq_false_of_size_le {n i : ℕ} (h : n.size ≤ i) : n.testBit i = false :=
+  testBit_lt_two_pow (size_le.1 h)
+
+/-- The highest set bit of a nonzero `n` is bit `n.size - 1`. -/
+theorem testBit_size_sub_one {n : ℕ} (h : n ≠ 0) : n.testBit (n.size - 1) = true := by
+  have hs : 0 < n.size := size_pos.2 (Nat.pos_of_ne_zero h)
+  refine testBit_of_two_pow_le_and_two_pow_add_one_gt (lt_size.1 (by omega)) ?_
+  rw [Nat.sub_add_cancel hs]
+  exact lt_size_self n
+
+/-- If `n` has no set bits above bit `i` and bit `i` is not set, then `n.size ≤ i`. -/
+theorem size_le_of_testBit_eq_false {n i : ℕ} (h : n.size ≤ i + 1)
+    (hi : n.testBit i = false) : n.size ≤ i :=
+  size_le.2 <| lt_pow_two_of_testBit n fun j hj ↦ by
+    rcases Nat.eq_or_lt_of_le hj with rfl | hj
+    · exact hi
+    · exact testBit_eq_false_of_size_le (by omega)
+
+/-- If `n` has no set bits above bit `i` and bit `i` is set, then `n.size = i + 1`. -/
+theorem size_eq_of_testBit {n i : ℕ} (h : n.size ≤ i + 1) (hi : n.testBit i = true) :
+    n.size = i + 1 :=
+  Nat.le_antisymm h (lt_size_of_testBit hi)
+
+/-! ### `size` and bitwise operations -/
+
+theorem size_xor_le (m n : ℕ) : (m ^^^ n).size ≤ max m.size n.size :=
+  size_le.2 <| xor_lt_two_pow (size_le.1 (Nat.le_max_left ..)) (size_le.1 (Nat.le_max_right ..))
+
+theorem size_lor (m n : ℕ) : (m ||| n).size = max m.size n.size :=
+  Nat.le_antisymm
+    (size_le.2 <| or_lt_two_pow (size_le.1 (Nat.le_max_left ..)) (size_le.1 (Nat.le_max_right ..)))
+    (Nat.max_le.2 ⟨size_le_size (left_le_or ..), size_le_size (right_le_or ..)⟩)
+
+theorem size_land_le (m n : ℕ) : (m &&& n).size ≤ min m.size n.size :=
+  Nat.le_min.2 ⟨size_le_size and_le_left, size_le_size and_le_right⟩
+
 end Nat
